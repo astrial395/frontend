@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Doctor Dashboard</title>
+  <style>
+    :root{
+      --bg:#f5f8ff; --card:#fff; --accent:#0b63d6; --muted:#6b7280;
+      --radius:10px; --shadow: 0 8px 24px rgba(2,6,23,0.06);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,Segoe UI,Roboto,Arial;background:var(--bg);color:#07122a}
+    /* Top nav */
+    .topnav{height:72px;background:#fff;border-bottom:1px solid rgba(0,0,0,0.05);display:flex;align-items:center;justify-content:space-between;padding:0 22px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .brand h1{margin:0;color:var(--accent);font-size:20px}
+    .top-right{ text-align:right }
+    .doctor-card{background:transparent;padding:8px 12px;border-radius:8px}
+    .small{font-size:13px;color:var(--muted)}
+    /* tabs */
+    .tabs{display:flex;gap:12px;padding:12px 22px;background:#fff;border-bottom:1px solid rgba(0,0,0,0.05);flex-wrap:wrap}
+    .tab{padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:600;color:var(--muted);background:transparent}
+    .tab.active{background:var(--accent);color:#fff}
+    /* content */
+    .container{max-width:1100px;margin:22px auto;padding:16px}
+    .card{background:var(--card);padding:16px;border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:18px}
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+    .field{margin-bottom:10px;display:flex;flex-direction:column}
+    label{font-size:13px;color:var(--muted);margin-bottom:6px}
+    input[type="text"], input[type="number"], select, textarea, input[type="date"]{padding:10px;border-radius:8px;border:1px solid rgba(2,6,23,0.06);font-size:14px;background:transparent}
+    .btn{background:var(--accent);color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:700}
+    .btn-secondary{background:#eef6ff;color:var(--accent);border:none;padding:8px 12px;border-radius:8px;cursor:pointer}
+    table{width:100%;border-collapse:collapse;margin-top:8px}
+    thead th{text-align:left;padding:10px;background:#f3f6ff;color:var(--muted);font-weight:700;border-bottom:1px solid rgba(0,0,0,0.04)}
+    tbody td{padding:10px;border-bottom:1px solid rgba(0,0,0,0.04)}
+    .muted{color:var(--muted);font-size:13px}
+    .small-muted{font-size:12px;color:var(--muted)}
+    .collapse{background:#fafcff;padding:10px;border-radius:8px;margin-top:8px}
+    .modal-back{position:fixed;inset:0;background:rgba(2,6,23,0.45);display:none;align-items:center;justify-content:center;z-index:60}
+    .modal{width:720px;max-width:95%;background:var(--card);padding:16px;border-radius:10px;box-shadow:0 12px 40px rgba(2,6,23,0.2)}
+    .section{display:none} /* default hidden */
+    .section#overview{display:block} /* show overview by default */
+    @media (max-width:980px){ .grid{grid-template-columns:1fr} .tabs{padding:10px} }
+  </style>
+</head>
+<body>
+
+  <div class="topnav">
+    <div class="brand">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="6" fill="#eef6ff"/><path d="M6 12h12M12 6v12" stroke="#0b63d6" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <div>
+        <h1>Doctor Panel</h1>
+        <div class="small muted">Hospital Management System</div>
+      </div>
+    </div>
+
+    <div class="top-right">
+      <div class="doctor-card">
+        <div id="docName" style="font-weight:700"></div>
+        <div id="docDept" class="small-muted"></div>
+        <div id="docContact" class="small-muted"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-target="overview">Overview</div>
+    <div class="tab" data-target="patients">My Patients</div>
+    <div class="tab" data-target="admissions">Admissions</div>
+    <div class="tab" data-target="treatments">Treatment Records</div>
+  </div>
+
+  <div class="container">
+    <!-- OVERVIEW -->
+    <div id="overview" class="card section">
+      <h2>Overview</h2>
+      <div id="overviewBody" style="margin-top:10px">
+        <div class="muted">Loading doctor summary...</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- LEFT: main content area -->
+      <div>
+        <!-- MY PATIENTS -->
+        <div id="patients" class="card section">
+          <h2>My Patients</h2>
+          <div class="muted">List of patients under your care.</div>
+          <div style="margin-top:12px">
+            <table id="patientsTable">
+              <thead><tr><th>Patient</th><th>Patient ID</th><th>Contact</th><th>Actions</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ADMISSIONS -->
+        <div id="admissions" class="card section">
+          <h2>Admissions</h2>
+          <div class="muted">Admissions handled by you. Click "View Treatments" to expand.</div>
+          <div style="margin-top:12px">
+            <table id="admissionsTable">
+              <thead><tr><th>Admission ID</th><th>Patient</th><th>Room</th><th>Admitted</th><th>Discharged</th><th>Actions</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TREATMENTS -->
+        <div id="treatments" class="card section">
+          <h2>Treatment Records</h2>
+          <div class="muted">All treatment records created by you.</div>
+          <div style="margin-top:12px">
+            <table id="treatmentsTable">
+              <thead><tr><th>Record ID</th><th>Date</th><th>Admission</th><th>Disease</th><th>Treatment</th><th>Actions</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: quick stats / doctor card -->
+      <div>
+        <div class="card">
+          <h3>Doctor Details</h3>
+          <div id="doctorCardBody">
+            <div class="muted">Loading...</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h3>Quick Actions</h3>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+            <button class="btn" id="refreshBtn">Refresh All</button>
+            <button class="btn-secondary" id="goPatientsBtn">Go to Patients</button>
+            <button class="btn-secondary" id="goAdmissionsBtn">Go to Admissions</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Treatment Modal -->
+  <div id="modalBackdrop" class="modal-back" role="dialog" aria-hidden="true">
+    <div class="modal" role="document">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3 id="modalTitle">Edit Treatment</h3>
+        <div><button id="closeModalBtn" class="btn-secondary">Close</button></div>
+      </div>
+
+      <div id="modalBody" style="margin-top:12px">
+        <form id="editTreatmentForm">
+          <div class="field">
+            <label>Disease</label>
+            <input type="text" id="editDisease" required>
+          </div>
+          <div class="field">
+            <label>Treatment</label>
+            <textarea id="editTreatment" rows="4" style="resize:vertical" required></textarea>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button type="submit" class="btn">Save</button>
+            <button type="button" id="cancelEditBtn" class="btn-secondary">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ============================
+   Doctor Dashboard - Full Updated File
+   ----------------------------
+   Notes:
+   - baseUrl: set to your backend host (default http://localhost:8080)
+   - doctorId: derived from ?username=DOCT{ID} or ?doctorId={ID}
+   - No avatar display (user requested text-only)
+   - Patients loaded from GET /doctors/{id}/patients
+   - Treatments loaded from GET /admissions/{admissionId}/treatments
+   - Create treatment: POST /treatments/create
+   - Update treatment: PUT /treatments/update/{recordId}
+   ============================ */
+const baseUrl = "https://hospital-production-c4d9.up.railway.app"; // change if needed
+const avatarUrl = "/mnt/data/519a419c-e82e-4158-9120-8bc35ad103e3.png"; // kept available but not used
+
+// derive doctorId
+const params = new URLSearchParams(window.location.search);
+const username = params.get("username") || "";
+let doctorId = null;
+if (username && username.toUpperCase().startsWith("DOCT")) {
+  const idStr = username.substring(4);
+  const idNum = parseInt(idStr, 10);
+  if (!isNaN(idNum)) doctorId = idNum;
+}
+if (!doctorId) {
+  const qId = parseInt(params.get("doctorId") || "", 10);
+  if (!isNaN(qId)) doctorId = qId;
+}
+if (!doctorId) {
+  alert("No doctor id found. Open this page with ?username=DOCT{ID} or ?doctorId={ID}");
+}
+
+// DOM refs
+const tabs = document.querySelectorAll(".tab");
+const sections = document.querySelectorAll(".section");
+const refreshBtn = document.getElementById("refreshBtn");
+const goPatientsBtn = document.getElementById("goPatientsBtn");
+const goAdmissionsBtn = document.getElementById("goAdmissionsBtn");
+
+const docNameEl = document.getElementById("docName");
+const docDeptEl = document.getElementById("docDept");
+const docContactEl = document.getElementById("docContact");
+const doctorCardBody = document.getElementById("doctorCardBody");
+
+const overviewBody = document.getElementById("overviewBody");
+const patientsTableBody = document.querySelector("#patientsTable tbody");
+const admissionsTableBody = document.querySelector("#admissionsTable tbody");
+const treatmentsTableBody = document.querySelector("#treatmentsTable tbody");
+
+const modalBackdrop = document.getElementById("modalBackdrop");
+const closeModalBtn = document.getElementById("closeModalBtn");
+const cancelEditBtn = document.getElementById("cancelEditBtn");
+const modalTitle = document.getElementById("modalTitle");
+const editTreatmentForm = document.getElementById("editTreatmentForm");
+const editDisease = document.getElementById("editDisease");
+const editTreatment = document.getElementById("editTreatment");
+
+let currentEditingRecord = null;
+let cachedAdmissions = [];
+
+/* -------------------------
+   TAB SWITCHING (robust)
+--------------------------*/
+function showSection(target) {
+  // manage tabs classes
+  tabs.forEach(t => {
+    if (t.getAttribute("data-target") === target) t.classList.add("active");
+    else t.classList.remove("active");
+  });
+  // show/hide sections
+  sections.forEach(sec => {
+    sec.style.display = (sec.id === target) ? "block" : "none";
+  });
+  // lazy-load content for the tab
+  if (target === "patients") loadPatients();
+  if (target === "admissions") loadAdmissions();
+  if (target === "treatments") loadAllTreatments();
+  if (target === "overview") loadOverview();
+}
+
+tabs.forEach(tab => {
+  tab.addEventListener("click", () => {
+    const target = tab.getAttribute("data-target");
+    showSection(target);
+  });
+});
+
+// quick nav
+goPatientsBtn.addEventListener("click", () => showSection("patients"));
+goAdmissionsBtn.addEventListener("click", () => showSection("admissions"));
+refreshBtn.addEventListener("click", () => {
+  loadDoctorDetails();
+  const active = Array.from(tabs).find(t => t.classList.contains("active"));
+  if (active) showSection(active.getAttribute("data-target"));
+});
+
+/* -------------------------
+   Load doctor details
+   GET /doctors/{doctorId}
+--------------------------*/
+async function loadDoctorDetails(){
+  if (!doctorId) return;
+  try {
+    const res = await fetch(`${baseUrl}/doctors/${doctorId}`);
+    if (!res.ok) {
+      docNameEl.innerText = "Doctor";
+      docDeptEl.innerText = "";
+      docContactEl.innerText = "";
+      doctorCardBody.innerHTML = '<div class="muted">Could not load doctor details</div>';
+      return;
+    }
+    const d = await res.json();
+    docNameEl.innerText = `Dr. ${d.firstName} ${d.lastName}`;
+    docDeptEl.innerText = d.department ? d.department.departmentName : '';
+    docContactEl.innerText = d.contactNumber || '';
+    doctorCardBody.innerHTML = `
+      <div style="font-weight:700">${d.firstName} ${d.lastName}</div>
+      <div class="small-muted">${d.specialization || ''}</div>
+      <div class="small-muted">${d.department ? d.department.departmentName : ''}</div>
+      <div style="margin-top:8px" class="small-muted">Contact: ${d.contactNumber || '—'}</div>
+    `;
+    overviewBody.innerHTML = `
+      <div style="display:flex;gap:12px;align-items:center">
+        <div>
+          <div style="font-size:20px;font-weight:700">Dr. ${d.firstName} ${d.lastName}</div>
+          <div class="small-muted">${d.specialization || ''} — ${d.department ? d.department.departmentName : ''}</div>
+        </div>
+      </div>
+      <div style="margin-top:12px" class="muted">Use the tabs to view patients, admissions and treatment records.</div>
+    `;
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+/* -------------------------
+   LOAD PATIENTS (from /doctors/{id}/patients)
+--------------------------*/
+async function loadPatients(){
+  patientsTableBody.innerHTML = `<tr><td colspan="4" class="muted">Loading patients...</td></tr>`;
+  try {
+    const res = await fetch(`${baseUrl}/doctors/${doctorId}/patients`);
+    if (!res.ok) {
+      patientsTableBody.innerHTML = `<tr><td colspan="4" class="muted">Failed to load patients.</td></tr>`;
+      return;
+    }
+    const patients = await res.json();
+    if (!Array.isArray(patients) || patients.length === 0) {
+      patientsTableBody.innerHTML = `<tr><td colspan="4" class="muted">No patients found.</td></tr>`;
+      return;
+    }
+    patientsTableBody.innerHTML = "";
+    patients.forEach(p => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${escapeHtml(p.firstName)} ${escapeHtml(p.lastName)}</td>
+        <td>${p.patientID}</td>
+        <td>${p.contactNumber || '—'}</td>
+        <td>
+          <button class="btn-secondary" onclick="viewPatientHistory(${p.patientID})">View Treatment History</button>
+        </td>
+      `;
+      patientsTableBody.appendChild(tr);
+    });
+  } catch (err) {
+    console.error(err);
+    patientsTableBody.innerHTML = `<tr><td colspan="4" class="muted">Error connecting to server.</td></tr>`;
+  }
+}
+
+/* -------------------------
+   View Patient Treatment History (grouped by admission)
+   Uses: GET /patients/{id}/admissions and /admissions/{id}/treatments
+--------------------------*/
+window.viewPatientHistory = async function(patientId) {
+  modalTitle.innerText = `Treatment History — Patient ${patientId}`;
+  modalBackdrop.style.display = "flex";
+  modalBackdrop.setAttribute("aria-hidden","false");
+  const mb = document.getElementById("modalBody");
+  mb.innerHTML = `<div class="muted">Loading history...</div>`;
+
+  try {
+    const res = await fetch(`${baseUrl}/patients/${patientId}/admissions`);
+    if (!res.ok) {
+      mb.innerHTML = `<div class="muted">No admissions found for this patient.</div>`;
+      return;
+    }
+    const admissions = await res.json();
+    if (!Array.isArray(admissions) || admissions.length === 0) {
+      mb.innerHTML = `<div class="muted">No admissions found for this patient.</div>`;
+      return;
+    }
+
+    let html = '';
+    for (const a of admissions) {
+      html += `<div style="margin-bottom:12px">
+        <div style="font-weight:700">Admission #${a.admissionID} — ${formatDate(a.admissionDate)} ${a.dischargeDate ? '→ ' + formatDate(a.dischargeDate) : '(Active)'}</div>
+      `;
+      try {
+        const tretRes = await fetch(`${baseUrl}/admissions/${a.admissionID}/treatments`);
+        if (!tretRes.ok) {
+          html += `<div class="muted">Could not load treatments for admission ${a.admissionID}</div></div>`;
+          continue;
+        }
+        const tre = await tretRes.json();
+        if (!tre || tre.length === 0) {
+          html += `<div class="muted">No treatments recorded.</div></div>`;
+          continue;
+        }
+        html += `<ul style="margin-top:8px">`;
+        tre.forEach(r => {
+          html += `<li style="margin-bottom:6px">
+            <strong>${formatDate(r.date)}</strong> — <em>${escapeHtml(r.disease)}</em> — ${escapeHtml(r.treatment)}
+          </li>`;
+        });
+        html += `</ul></div>`;
+      } catch (err) {
+        console.error(err);
+        html += `<div class="muted">Error loading treatments.</div></div>`;
+      }
+    }
+
+    mb.innerHTML = html;
+  } catch (err) {
+    console.error(err);
+    mb.innerHTML = `<div class="muted">Error connecting to server.</div>`;
+  }
+};
+
+/* -------------------------
+   LOAD ADMISSIONS
+   GET /doctors/{id}/admissions
+--------------------------*/
+async function loadAdmissions(){
+  admissionsTableBody.innerHTML = `<tr><td colspan="6" class="muted">Loading admissions...</td></tr>`;
+  try {
+    const res = await fetch(`${baseUrl}/doctors/${doctorId}/admissions`);
+    if (!res.ok) {
+      admissionsTableBody.innerHTML = `<tr><td colspan="6" class="muted">Failed to load.</td></tr>`;
+      return;
+    }
+    const admissions = await res.json();
+    cachedAdmissions = admissions;
+    if (!Array.isArray(admissions) || admissions.length === 0) {
+      admissionsTableBody.innerHTML = `<tr><td colspan="6" class="muted">No admissions found.</td></tr>`;
+      return;
+    }
+    admissionsTableBody.innerHTML = '';
+    admissions.forEach(a => {
+      const tr = document.createElement("tr");
+      const patientName = a.patient ? `${escapeHtml(a.patient.firstName)} ${escapeHtml(a.patient.lastName)}` : '—';
+      tr.innerHTML = `
+        <td>${a.admissionID}</td>
+        <td>${patientName}</td>
+        <td>${a.room ? ('Room ' + a.room.roomID) : '—'}</td>
+        <td>${formatDate(a.admissionDate)}</td>
+        <td>${a.dischargeDate ? formatDate(a.dischargeDate) : '—'}</td>
+        <td>
+          <button class="btn-secondary" data-aid="${a.admissionID}" onclick="toggleTreatments(this, ${a.admissionID})">View Treatments</button>
+        </td>
+      `;
+      admissionsTableBody.appendChild(tr);
+
+      // add row for collapse content
+      const collapseRow = document.createElement("tr");
+      collapseRow.innerHTML = `<td colspan="6" style="padding:0;border:none"><div id="collapse-${a.admissionID}" class="collapse" style="display:none"></div></td>`;
+      admissionsTableBody.appendChild(collapseRow);
+    });
+  } catch (err) {
+    console.error(err);
+    admissionsTableBody.innerHTML = `<tr><td colspan="6" class="muted">Error connecting to server.</td></tr>`;
+  }
+}
+
+/* -------------------------
+   Toggle Treatments expansion for an admission
+--------------------------*/
+window.toggleTreatments = async function(button, admissionId) {
+  const container = document.getElementById(`collapse-${admissionId}`);
+  if (!container) return;
+  const isVisible = container.style.display === 'block';
+  if (isVisible) {
+    container.style.display = 'none';
+    button.innerText = 'View Treatments';
+    return;
+  }
+  button.innerText = 'Hide Treatments';
+  container.innerHTML = '<div class="muted">Loading treatments...</div>';
+  container.style.display = 'block';
+
+  try {
+    const res = await fetch(`${baseUrl}/admissions/${admissionId}/treatments`);
+    if (!res.ok) {
+      container.innerHTML = '<div class="muted">Failed to load treatments.</div>';
+      return;
+    }
+    const list = await res.json();
+    let html = '';
+    if (!Array.isArray(list) || list.length === 0) {
+      html += '<div class="muted">No treatment records.</div>';
+    } else {
+      html += '<div style="margin-bottom:10px">';
+      list.forEach(r => {
+        html += `
+          <div style="padding:8px;border-radius:8px;background:#fff;margin-bottom:8px;display:flex;justify-content:space-between;align-items:flex-start">
+            <div style="max-width:82%">
+              <div style="font-weight:700">Record #${r.recordID} — ${formatDate(r.date)}</div>
+              <div style="margin-top:6px"><strong>Disease:</strong> ${escapeHtml(r.disease)}</div>
+              <div style="margin-top:6px"><strong>Treatment:</strong> ${escapeHtml(r.treatment)}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <button class="btn-secondary" data-rid="${r.recordID}" onclick="openEditModal(${r.recordID}, ${admissionId}, '${escapeHtml(r.disease)}', '${escapeHtml(r.treatment)}')">Edit</button>
+            </div>
+          </div>`;
+      });
+      html += '</div>';
+    }
+
+    // Create Treatment Form
+    html += `
+      <div style="margin-top:8px;padding:12px;border-radius:8px;background:#f8fbff">
+        <div style="font-weight:700;margin-bottom:8px">Create Treatment Record</div>
+        <div class="field"><label>Disease</label><input type="text" id="newDisease-${admissionId}" /></div>
+        <div class="field"><label>Treatment</label><textarea id="newTreatment-${admissionId}" rows="3"></textarea></div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn" onclick="createTreatment(${admissionId})">Create</button>
+          <button class="btn-secondary" onclick="clearCreateForm(${admissionId})">Clear</button>
+        </div>
+        <div id="createMsg-${admissionId}" class="small-muted" style="margin-top:8px"></div>
+      </div>
+    `;
+    container.innerHTML = html;
+
+  } catch (err) {
+    console.error(err);
+    container.innerHTML = '<div class="muted">Error connecting to server.</div>';
+  }
+};
+
+/* -------------------------
+   Create Treatment (POST /treatments/create)
+--------------------------*/
+window.createTreatment = async function(admissionId) {
+  const diseaseEl = document.getElementById(`newDisease-${admissionId}`);
+  const treatmentEl = document.getElementById(`newTreatment-${admissionId}`);
+  const msgEl = document.getElementById(`createMsg-${admissionId}`);
+  msgEl.style.color = "#444";
+  msgEl.innerText = "Creating treatment...";
+
+  const disease = diseaseEl.value.trim();
+  const treatment = treatmentEl.value.trim();
+  if (!disease || !treatment) {
+    msgEl.style.color = "red";
+    msgEl.innerText = "Please fill disease and treatment.";
+    return;
+  }
+
+  const payload = {
+    admissionId: admissionId,
+    doctorId: doctorId,
+    disease: disease,
+    treatment: treatment
+  };
+
+  try {
+    const res = await fetch(`${baseUrl}/treatments/create`, {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      const txt = await res.text().catch(()=>res.statusText);
+      msgEl.style.color = "red";
+      msgEl.innerText = `Failed: ${txt}`;
+      return;
+    }
+    const created = await res.json();
+    msgEl.style.color = "green";
+    msgEl.innerText = `Created record ${created.recordID || ''}.`;
+    loadAdmissions();
+    loadAllTreatments();
+  } catch (err) {
+    console.error(err);
+    msgEl.style.color = "red";
+    msgEl.innerText = "Error connecting to server.";
+  }
+};
+
+window.clearCreateForm = function(admissionId) {
+  const diseaseEl = document.getElementById(`newDisease-${admissionId}`);
+  const treatmentEl = document.getElementById(`newTreatment-${admissionId}`);
+  if (diseaseEl) diseaseEl.value = '';
+  if (treatmentEl) treatmentEl.value = '';
+};
+
+
+/* -------------------------
+   OPEN EDIT MODAL
+--------------------------*/
+window.openEditModal = function(recordID, admissionID, disease, treatment) {
+  currentEditingRecord = { recordID, admissionID };
+
+  modalTitle.innerText = `Edit Record #${recordID}`;
+
+  // Direct clean values (no double escaping)
+  editDisease.value = disease || '';
+  editTreatment.value = treatment || '';
+
+  modalBackdrop.style.display = "flex";
+  modalBackdrop.setAttribute("aria-hidden","false");
+};
+
+
+/* -------------------------
+   Edit Treatment submit -> PUT /treatments/update/{recordId}
+--------------------------*/
+editTreatmentForm.addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  if (!currentEditingRecord) return;
+  const rid = currentEditingRecord.recordID;
+  const payload = {
+    disease: editDisease.value.trim(),
+    treatment: editTreatment.value.trim()
+  };
+  try {
+    const res = await fetch(`${baseUrl}/treatments/update/${rid}`, {
+      method: "PUT",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      const txt = await res.text().catch(()=>res.statusText);
+      alert("Update failed: " + txt);
+      return;
+    }
+    modalBackdrop.style.display = "none";
+    modalBackdrop.setAttribute("aria-hidden","true");
+    currentEditingRecord = null;
+    loadAdmissions();
+    loadAllTreatments();
+  } catch (err) {
+    console.error(err);
+    alert("Error connecting to server.");
+  }
+});
+
+closeModalBtn.addEventListener("click", () => {
+  modalBackdrop.style.display = "none";
+  modalBackdrop.setAttribute("aria-hidden","true");
+  currentEditingRecord = null;
+});
+cancelEditBtn.addEventListener("click", () => {
+  modalBackdrop.style.display = "none";
+  modalBackdrop.setAttribute("aria-hidden","true");
+  currentEditingRecord = null;
+});
+
+/* -------------------------
+   LOAD ALL TREATMENTS (collect from admissions)
+--------------------------*/
+async function loadAllTreatments(){
+  treatmentsTableBody.innerHTML = `<tr><td colspan="6" class="muted">Loading records...</td></tr>`;
+  try {
+    const res = await fetch(`${baseUrl}/doctors/${doctorId}/admissions`);
+    if (!res.ok) {
+      treatmentsTableBody.innerHTML = `<tr><td colspan="6" class="muted">Failed to load admissions.</td></tr>`;
+      return;
+    }
+    const admissions = await res.json();
+    const all = [];
+    for (const a of admissions) {
+      try {
+        const tretRes = await fetch(`${baseUrl}/admissions/${a.admissionID}/treatments`);
+        if (!tretRes.ok) continue;
+        const tlist = await tretRes.json();
+        tlist.forEach(t => { t._admission = a; all.push(t); });
+      } catch (e) { console.error(e); }
+    }
+    if (all.length === 0) {
+      treatmentsTableBody.innerHTML = `<tr><td colspan="6" class="muted">No treatment records found.</td></tr>`;
+      return;
+    }
+    all.sort((x,y) => new Date(y.date) - new Date(x.date));
+    treatmentsTableBody.innerHTML = "";
+    all.forEach(r => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${r.recordID}</td>
+        <td>${formatDate(r.date)}</td>
+        <td>${r._admission ? r._admission.admissionID : '—'}</td>
+        <td>${escapeHtml(r.disease)}</td>
+        <td>${escapeHtml(r.treatment)}</td>
+        <td>
+          <button class="btn-secondary" onclick="openEditModal(${r.recordID}, ${r._admission ? r._admission.admissionID : 0}, '${escapeHtml(r.disease)}', '${escapeHtml(r.treatment)}')">Edit</button>
+        </td>
+      `;
+      treatmentsTableBody.appendChild(tr);
+    });
+  } catch (err) {
+    console.error(err);
+    treatmentsTableBody.innerHTML = `<tr><td colspan="6" class="muted">Error connecting to server.</td></tr>`;
+  }
+}
+
+/* -------------------------
+   OVERVIEW - summary
+--------------------------*/
+async function loadOverview(){
+  overviewBody.innerHTML = `<div class="muted">Loading summary...</div>`;
+  try {
+    const res = await fetch(`${baseUrl}/doctors/${doctorId}/admissions`);
+    if (!res.ok) { overviewBody.innerHTML = `<div class="muted">Could not load summary.</div>`; return; }
+    const admissions = await res.json();
+    const active = admissions.filter(a => !a.dischargeDate).length;
+    const total = admissions.length;
+    overviewBody.innerHTML = `
+      <div style="display:flex;gap:18px;flex-wrap:wrap">
+        <div style="background:#eef6ff;padding:12px;border-radius:8px;min-width:140px">
+          <div class="small-muted">Total Admissions</div>
+          <div style="font-weight:700;font-size:20px">${total}</div>
+        </div>
+        <div style="background:#fff3ed;padding:12px;border-radius:8px;min-width:140px">
+          <div class="small-muted">Active Admissions</div>
+          <div style="font-weight:700;font-size:20px">${active}</div>
+        </div>
+      </div>
+    `;
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+/* -------------------------
+   Helpers
+--------------------------*/
+function formatDate(iso) {
+  if (!iso) return '—';
+  try {
+    const d = new Date(iso);
+    return d.toLocaleString();
+  } catch {
+    return iso;
+  }
+}
+function escapeHtml(s) {
+  if (s == null) return '';
+  return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+}
+
+(function init(){
+  loadDoctorDetails();
+  // show overview initially
+  showSection('overview');
+})();
+</script>
+</body>
+</html>

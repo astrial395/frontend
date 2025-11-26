@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <h1>Welcome</h1>
+
+    <!-- Button that redirects to another page in the same directory -->
+    <button id="gotoPage2">Go to login</button>
+
+    <script>
+        document.getElementById('gotoPage2').addEventListener('click', function() {
+            // Navigate to page2.html in the same directory
+            window.location.href = 'login.html';
+        });
+    </script>
+</body>
+</html>

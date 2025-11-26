@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Desk Dashboard</title>
+
+  <style>
+    :root {
+      --bg:#f5f8ff;
+      --card:#ffffff;
+      --accent:#0b63d6;
+      --muted:#6b7280;
+      --radius:10px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;font-family:Inter,Segoe UI,Roboto,Arial;
+      background:var(--bg);color:#0b1220;
+    }
+
+    /* Top bar */
+    .topnav{
+      height:70px;background:#ffffff;
+      border-bottom:1px solid rgba(0,0,0,0.05);
+      display:flex;align-items:center;justify-content:space-between;
+      padding:0 22px;
+    }
+    .topnav h1{margin:0;font-size:20px;color:var(--accent)}
+
+    .welcome{
+      font-weight:600;color:#111827;
+      text-align:right;
+    }
+    .welcome span{font-size:12px;color:var(--muted);}
+
+    /* Tabs */
+    .tabs{
+      display:flex;gap:14px;padding:14px 22px;
+      background:#ffffff;border-bottom:1px solid rgba(0,0,0,0.05);
+      flex-wrap:wrap;
+    }
+    .tab{
+      padding:8px 14px;border-radius:8px;
+      cursor:pointer;font-weight:600;
+      color:var(--muted);background:transparent;
+      transition:0.2s;
+      white-space:nowrap;
+    }
+    .tab.active{
+      background:var(--accent);color:white;
+    }
+
+    /* Content sections */
+    .container{
+      padding:22px;max-width:1100px;margin:auto;
+    }
+    .section{
+      display:none;
+      background:var(--card);
+      padding:20px;
+      border-radius:var(--radius);
+      box-shadow:0 8px 20px rgba(0,0,0,0.06);
+      margin-bottom:20px;
+    }
+    .section.active{display:block;}
+
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <div class="topnav">
+    <h1>Hospital Desk Panel</h1>
+
+    <div class="welcome">
+      Welcome, Desk <br>
+      <span id="deskUsernameSmall"></span>
+    </div>
+  </div>
+
+  <!-- Tabs Navigation -->
+  <div class="tabs">
+    <div class="tab active" data-target="register">Register Patient</div>
+    <div class="tab" data-target="update">Update Patient</div>
+    <div class="tab" data-target="admit">Admit Patient</div>
+    <div class="tab" data-target="discharge">Discharge Patient</div>
+    <div class="tab" data-target="admissionDetails">Admission Details</div>
+    <div class="tab" data-target="assignments">Staff Assignments</div>
+    <div class="tab" data-target="history">Admission History</div>
+  </div>
+
+  <!-- Content Area -->
+  <div class="container">
+
+    <div id="register" class="section active">
+    <h2>Register Patient</h2>
+    <p class="muted">Fill the details to register a new patient.</p>
+
+    <div id="regMsg" style="margin-bottom:12px;color:#444;font-weight:600;"></div>
+
+    <form id="registerForm">
+
+    <div class="field">
+      <label>First Name</label>
+      <input type="text" id="regFirst" required>
+    </div>
+
+    <div class="field">
+      <label>Last Name</label>
+      <input type="text" id="regLast" required>
+    </div>
+
+    <div class="field">
+      <label>Gender</label>
+      <select id="regGender" required>
+        <option value="">Select Gender</option>
+        <option>Male</option>
+        <option>Female</option>
+        <option>Other</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Date of Birth</label>
+      <input type="date" id="regDob" required>
+    </div>
+
+    <div class="field">
+      <label>Contact Number</label>
+      <input type="tel" id="regContact" required>
+    </div>
+
+    <div class="field">
+      <label>Blood Group</label>
+      <select id="regBg" required>
+        <option value="">Select Blood Group</option>
+        <option>A+</option><option>A-</option>
+        <option>B+</option><option>B-</option>
+        <option>O+</option><option>O-</option>
+        <option>AB+</option><option>AB-</option>
+      </select>
+    </div>
+
+    <button type="submit" class="btn" style="margin-top:14px;">Register Patient</button>
+  </form>
+</div>
+
+
+    <div id="update" class="section">
+  <h2>Update Patient</h2>
+  <p class="muted">Search by Patient ID, then edit details.</p>
+
+  <div class="field">
+    <label>Enter Patient ID</label>
+    <input type="number" id="updSearchId" placeholder="e.g., 7">
+  </div>
+
+  <button class="btn" id="updSearchBtn" style="margin-bottom:14px;">Search Patient</button>
+
+  <div id="updMsg" style="margin-bottom:12px;font-weight:600;"></div>
+
+  <!-- Hidden until patient is found -->
+  <form id="updateForm" style="display:none;">
+
+    <div class="field">
+      <label>First Name</label>
+      <input type="text" id="updFirst" required>
+    </div>
+
+    <div class="field">
+      <label>Last Name</label>
+      <input type="text" id="updLast" required>
+    </div>
+
+    <div class="field">
+      <label>Gender</label>
+      <select id="updGender" required>
+        <option value="">Select Gender</option>
+        <option>Male</option>
+        <option>Female</option>
+        <option>Other</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Date of Birth</label>
+      <input type="date" id="updDob" required>
+    </div>
+
+    <div class="field">
+      <label>Contact Number</label>
+      <input type="text" id="updContact" required>
+    </div>
+
+    <div class="field">
+      <label>Blood Group</label>
+      <select id="updBg" required>
+        <option value="">Select Blood Group</option>
+        <option>A+</option><option>A-</option>
+        <option>B+</option><option>B-</option>
+        <option>O+</option><option>O-</option>
+        <option>AB+</option><option>AB-</option>
+      </select>
+    </div>
+
+    <button type="submit" class="btn" style="margin-top:14px;">Update Patient</button>
+  </form>
+</div>
+
+
+    <div id="admit" class="section">
+  <h2>Admit Patient</h2>
+  <p class="muted">Choose existing or new patient, then select admission details.</p>
+
+  <!-- Message -->
+  <div id="admitMsg" style="margin-bottom:12px;font-weight:600;"></div>
+
+  <!-- Patient Type -->
+  <div class="field">
+    <label>Patient Type</label>
+    <select id="patientType">
+      <option value="existing">Existing Patient</option>
+      <option value="new">New Patient</option>
+    </select>
+  </div>
+
+  <!-- EXISTING PATIENT SECTION -->
+  <div id="existingPatientSection">
+    <div class="field">
+      <label>Enter Patient ID</label>
+      <input type="number" id="admitPatientId" placeholder="e.g., 7">
+    </div>
+    <button class="btn" id="fetchExistingBtn" style="margin-bottom:12px;">Fetch Patient</button>
+
+    <div id="existingPatientDetails" style="display:none;margin-bottom:16px;padding:12px;background:#eef6ff;border-radius:8px;">
+      <strong>Patient:</strong> <span id="existingPatientInfo"></span>
+    </div>
+  </div>
+
+  <!-- NEW PATIENT SECTION -->
+  <div id="newPatientSection" style="display:none;">
+
+    <h3>New Patient Details</h3>
+
+    <div class="field">
+      <label>First Name</label>
+      <input type="text" id="newFirst">
+    </div>
+
+    <div class="field">
+      <label>Last Name</label>
+      <input type="text" id="newLast">
+    </div>
+
+    <div class="field">
+      <label>Gender</label>
+      <select id="newGender">
+        <option value="">Select</option>
+        <option>Male</option>
+        <option>Female</option>
+        <option>Other</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Date of Birth</label>
+      <input type="date" id="newDob">
+    </div>
+
+    <div class="field">
+      <label>Contact Number</label>
+      <input type="text" id="newContact">
+    </div>
+
+    <div class="field">
+      <label>Blood Group</label>
+      <select id="newBg">
+        <option value="">Select</option>
+        <option>A+</option><option>A-</option>
+        <option>B+</option><option>B-</option>
+        <option>O+</option><option>O-</option>
+        <option>AB+</option><option>AB-</option>
+      </select>
+    </div>
+  </div>
+
+  <hr style="margin:20px 0;">
+
+  <!-- ADMISSION DETAILS -->
+  <h3>Admission Details</h3>
+
+  <div class="field">
+    <label>Department</label>
+    <select id="admitDept"></select>
+  </div>
+
+  <div class="field">
+    <label>Doctor</label>
+    <select id="admitDoctor">
+      <option>Select Department First</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label>Room</label>
+    <select id="admitRoom">
+      <option>Loading rooms...</option>
+    </select>
+  </div>
+
+  <button class="btn" id="submitAdmitBtn" style="margin-top:14px;">Admit Patient</button>
+</div>
+
+
+    <!-- DISCHARGE PATIENT -->
+<div id="discharge" class="section">
+  <h2>Discharge Patient</h2>
+  <p class="muted">Enter the admission ID to discharge the patient.</p>
+
+  <div id="dischargeMsg" style="margin-bottom:12px;font-weight:600;"></div>
+
+  <div class="field">
+    <label>Admission ID</label>
+    <input type="number" id="dischargeId" placeholder="e.g., 12">
+  </div>
+
+  <button class="btn" id="dischargeBtn" style="margin-top:12px;">
+    Discharge Patient
+  </button>
+</div>
+
+<!-- ADMISSION DETAILS -->
+<div id="admissionDetails" class="section">
+  <h2>Admission Details</h2>
+  <p class="muted">Search admission details using Admission ID.</p>
+
+  <div id="admDetMsg" style="margin-bottom:12px;font-weight:600;"></div>
+
+  <div class="field">
+    <label>Admission ID</label>
+    <input type="number" id="admSearchId" placeholder="e.g., 12">
+  </div>
+
+  <button class="btn" id="admSearchBtn" style="margin-top:12px;">
+    Search Admission
+  </button>
+
+  <div id="admResult" style="
+      display:none;
+      background:#eef6ff;
+      padding:18px;
+      border-radius:8px;
+      margin-top:18px;
+  "></div>
+</div>
+
+
+    <!-- STAFF ASSIGNMENTS -->
+<div id="assignments" class="section">
+  <h2>Staff Assignments</h2>
+  <p class="muted">List of all staff-room assignments.</p>
+
+  <button class="btn" id="loadAssignBtn" style="margin-bottom:12px;">
+    Load Assignments
+  </button>
+
+  <div id="assignMsg" style="margin-bottom:12px;font-weight:600;"></div>
+
+  <table id="assignTable" border="1" cellpadding="10" 
+         style="width:100%;border-collapse:collapse;display:none;">
+    <thead>
+      <tr style="background:#0b63d6;color:white;">
+        <th>Assignment ID</th>
+        <th>Staff Name</th>
+        <th>Type</th>
+        <th>Contact</th>
+        <th>Room</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<!-- ADMISSION HISTORY -->
+<div id="history" class="section">
+  <h2>Admission History</h2>
+  <p class="muted">Enter a patient ID to view complete admission history.</p>
+
+  <div class="field">
+    <label>Patient ID</label>
+    <input type="number" id="histPatientId" placeholder="e.g., 7">
+  </div>
+
+  <button class="btn" id="loadHistoryBtn" style="margin-top:12px;">
+    Load History
+  </button>
+
+  <div id="histMsg" style="margin-top:12px;font-weight:600;"></div>
+
+  <div id="historyResults" style="margin-top:16px;"></div>
+</div>
+
+
+  </div>
+
+  <script>
+    // Handle username
+    const params = new URLSearchParams(window.location.search);
+    const username = params.get("username") || "desk";
+    document.getElementById("deskUsernameSmall").innerText = username;
+
+    // Tab switching logic
+
+    // =============================
+// REGISTER PATIENT LOGIC
+// =============================
+
+const baseUrl = "https://hospital-production-c4d9.up.railway.app"; // change if needed
+
+const registerForm = document.getElementById("registerForm");
+const regMsg = document.getElementById("regMsg");
+
+registerForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  regMsg.style.color = "#444";
+  regMsg.innerText = "Registering patient...";
+
+  const payload = {
+    firstName: document.getElementById("regFirst").value.trim(),
+    lastName: document.getElementById("regLast").value.trim(),
+    gender: document.getElementById("regGender").value,
+    dateOfBirth: document.getElementById("regDob").value,
+    contactNumber: document.getElementById("regContact").value.trim(),
+    bloodGroup: document.getElementById("regBg").value
+  };
+
+  try {
+    const res = await fetch(`${baseUrl}/patients/register`, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload)
+    });
+
+    if (!res.ok) {
+      regMsg.style.color = "red";
+      regMsg.innerText = "Registration failed!";
+      return;
+    }
+
+    const savedPatient = await res.json();
+    regMsg.style.color = "green";
+    regMsg.innerHTML = `
+      Patient Registered Successfully! <br>
+      <strong>Patient ID: ${savedPatient.patientID}</strong>
+    `;
+
+    registerForm.reset();
+
+  } catch (err) {
+    console.error(err);
+    regMsg.style.color = "red";
+    regMsg.innerText = "Error connecting to server.";
+  }
+});
+
+    // =============================
+// UPDATE PATIENT LOGIC
+// =============================
+
+const updSearchBtn = document.getElementById("updSearchBtn");
+const updSearchId = document.getElementById("updSearchId");
+const updMsg = document.getElementById("updMsg");
+const updateForm = document.getElementById("updateForm");
+
+let currentUpdateId = null;
+
+updSearchBtn.addEventListener("click", async () => {
+  const id = updSearchId.value.trim();
+  if (!id) {
+    updMsg.style.color = "red";
+    updMsg.innerText = "Please enter a Patient ID.";
+    return;
+  }
+
+  updMsg.style.color = "#444";
+  updMsg.innerText = "Fetching patient details...";
+
+  try {
+    const res = await fetch(`${baseUrl}/patients/${id}`);
+    if (!res.ok) {
+      updMsg.style.color = "red";
+      updMsg.innerText = "Patient not found!";
+      updateForm.style.display = "none";
+      return;
+    }
+
+    const p = await res.json();
+    currentUpdateId = p.patientID;
+
+    // Fill form fields
+    document.getElementById("updFirst").value     = p.firstName;
+    document.getElementById("updLast").value      = p.lastName;
+    document.getElementById("updGender").value    = p.gender;
+    document.getElementById("updDob").value       = p.dateOfBirth;
+    document.getElementById("updContact").value   = p.contactNumber;
+    document.getElementById("updBg").value        = p.bloodGroup;
+
+    updMsg.style.color = "green";
+    updMsg.innerText = "Patient found. You can now edit.";
+
+    updateForm.style.display = "block";
+
+  } catch (err) {
+    updMsg.style.color = "red";
+    updMsg.innerText = "Error connecting to server.";
+    console.error(err);
+  }
+});
+
+updateForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  if (!currentUpdateId) return;
+
+  updMsg.style.color = "#444";
+  updMsg.innerText = "Updating patient...";
+
+  const payload = {
+    firstName: document.getElementById("updFirst").value.trim(),
+    lastName: document.getElementById("updLast").value.trim(),
+    gender: document.getElementById("updGender").value,
+    dateOfBirth: document.getElementById("updDob").value,
+    contactNumber: document.getElementById("updContact").value.trim(),
+    bloodGroup: document.getElementById("updBg").value
+  };
+
+  try {
+    const res = await fetch(`${baseUrl}/patients/update/${currentUpdateId}`, {
+      method: "PUT",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(payload)
+    });
+
+    if (!res.ok) {
+      updMsg.style.color = "red";
+      updMsg.innerText = "Update failed!";
+      return;
+    }
+
+    updMsg.style.color = "green";
+    updMsg.innerText = "Patient details updated successfully.";
+
+  } catch (err) {
+    console.error(err);
+    updMsg.style.color = "red";
+    updMsg.innerText = "Error connecting to server.";
+  }
+});
+
+
+// =============================
+// ADMIT PATIENT LOGIC
+// =============================
+
+const admitMsg = document.getElementById("admitMsg");
+const patientType = document.getElementById("patientType");
+
+// Sections
+const existingSection = document.getElementById("existingPatientSection");
+const newSection = document.getElementById("newPatientSection");
+const existingPatientDetails = document.getElementById("existingPatientDetails");
+const existingPatientInfo = document.getElementById("existingPatientInfo");
+
+// Admission fields
+const admitDept = document.getElementById("admitDept");
+const admitDoctor = document.getElementById("admitDoctor");
+const admitRoom = document.getElementById("admitRoom");
+
+// Handle patient type switching
+patientType.addEventListener("change", () => {
+  if (patientType.value === "existing") {
+    existingSection.style.display = "block";
+    newSection.style.display = "none";
+  } else {
+    existingSection.style.display = "none";
+    newSection.style.display = "block";
+  }
+});
+
+// Fetch departments on load
+async function loadDepartments() {
+  try {
+    const res = await fetch(`${baseUrl}/departments`);
+    const data = await res.json();
+
+    admitDept.innerHTML = `<option value="">Select Department</option>`;
+    data.forEach(dep => {
+      admitDept.innerHTML += `<option value="${dep.departmentID}">${dep.departmentName}</option>`;
+    });
+
+  } catch (err) {
+    console.log(err);
+  }
+}
+
+// Load doctors when selecting department
+admitDept.addEventListener("change", async () => {
+  const deptId = admitDept.value;
+  admitDoctor.innerHTML = `<option>Loading...</option>`;
+
+  try {
+    const res = await fetch(`${baseUrl}/departments/${deptId}/doctors`);
+    const data = await res.json();
+
+    admitDoctor.innerHTML = `<option value="">Select Doctor</option>`;
+    data.forEach(doc => {
+      admitDoctor.innerHTML += `
+        <option value="${doc.doctorID}">
+          Dr. ${doc.firstName} ${doc.lastName} (${doc.specialization})
+        </option>`;
+    });
+
+  } catch (err) {
+    console.log(err);
+    admitDoctor.innerHTML = `<option>Error loading doctors</option>`;
+  }
+});
+
+// Load available rooms
+async function loadRooms() {
+  try {
+    const res = await fetch(`${baseUrl}/rooms/available`);
+    const data = await res.json();
+
+    admitRoom.innerHTML = `<option value="">Select Room</option>`;
+    data.forEach(room => {
+      admitRoom.innerHTML += `<option value="${room.roomID}">
+        Room ${room.roomID} (${room.roomType})
+      </option>`;
+    });
+
+  } catch (err) {
+    console.log(err);
+    admitRoom.innerHTML = `<option>Error loading rooms</option>`;
+  }
+}
+
+// Fetch existing patient
+document.getElementById("fetchExistingBtn").addEventListener("click", async () => {
+  const id = document.getElementById("admitPatientId").value.trim();
+  if (!id) {
+    admitMsg.style.color = "red";
+    admitMsg.innerText = "Enter a valid patient ID!";
+    return;
+  }
+
+  admitMsg.innerText = "Fetching patient...";
+  admitMsg.style.color = "#444";
+
+  try {
+    const res = await fetch(`${baseUrl}/patients/${id}`);
+    if (!res.ok) {
+      existingPatientDetails.style.display = "none";
+      admitMsg.style.color = "red";
+      admitMsg.innerText = "Patient not found!";
+      return;
+    }
+
+    const p = await res.json();
+    existingPatientInfo.innerText =
+      `${p.firstName} ${p.lastName}, ${p.gender}, ${p.contactNumber}`;
+
+    existingPatientDetails.style.display = "block";
+    admitMsg.innerText = "";
+
+  } catch (err) {
+    admitMsg.style.color = "red";
+    admitMsg.innerText = "Error connecting to server.";
+  }
+});
+
+// Submit Admission
+document.getElementById("submitAdmitBtn").addEventListener("click", async () => {
+
+  admitMsg.innerText = "Submitting admission...";
+  admitMsg.style.color = "#444";
+
+  let patientObj = {};
+  
+  if (patientType.value === "existing") {
+    const id = document.getElementById("admitPatientId").value;
+    if (!id) {
+      admitMsg.style.color = "red";
+      admitMsg.innerText = "Enter a valid existing Patient ID!";
+      return;
+    }
+    patientObj = { patientID: parseInt(id) };
+
+  } else {
+    // New patient
+    patientObj = {
+      firstName: document.getElementById("newFirst").value,
+      lastName: document.getElementById("newLast").value,
+      gender: document.getElementById("newGender").value,
+      dateOfBirth: document.getElementById("newDob").value,
+      contactNumber: document.getElementById("newContact").value,
+      bloodGroup: document.getElementById("newBg").value
+    };
+  }
+
+  // Build final DTO
+  const dto = {
+    patient: patientObj,
+    admission: {
+      doctor: { doctorID: parseInt(admitDoctor.value) },
+      room: { roomID: parseInt(admitRoom.value) },
+      department: { departmentID: parseInt(admitDept.value) }
+    }
+  };
+
+  try {
+    const res = await fetch(`${baseUrl}/admissions/admit`, {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(dto)
+    });
+
+    if (!res.ok) {
+      admitMsg.style.color = "red";
+      admitMsg.innerText = "Failed to admit patient!";
+      return;
+    }
+
+    const data = await res.json();
+    admitMsg.style.color = "green";
+    admitMsg.innerHTML = `
+      Patient Admitted Successfully!<br>
+      <strong>Admission ID: ${data.admissionID}</strong>
+    `;
+  } catch (err) {
+    admitMsg.style.color = "red";
+    admitMsg.innerText = "Error connecting to server.";
+  }
+});
+
+// Load initial dropdown data
+loadDepartments();
+loadRooms();
+
+
+// =============================
+// DISCHARGE PATIENT
+// =============================
+
+const dischargeBtn = document.getElementById("dischargeBtn");
+const dischargeMsg = document.getElementById("dischargeMsg");
+
+dischargeBtn.addEventListener("click", async () => {
+  const id = document.getElementById("dischargeId").value.trim();
+
+  if (!id) {
+    dischargeMsg.style.color = "red";
+    dischargeMsg.innerText = "Please enter an Admission ID.";
+    return;
+  }
+
+  dischargeMsg.style.color = "#444";
+  dischargeMsg.innerText = "Processing discharge...";
+
+  try {
+    const res = await fetch(`${baseUrl}/admissions/discharge/${id}`, {
+      method: "PUT"
+    });
+
+    if (!res.ok) {
+      dischargeMsg.style.color = "red";
+      dischargeMsg.innerText = "Failed to discharge patient!";
+      return;
+    }
+
+    dischargeMsg.style.color = "green";
+    dischargeMsg.innerText = "Patient discharged successfully.";
+
+  } catch (err) {
+    dischargeMsg.style.color = "red";
+    dischargeMsg.innerText = "Error connecting to server.";
+  }
+});
+
+
+// =============================
+// ADMISSION DETAILS
+// =============================
+
+const admSearchBtn = document.getElementById("admSearchBtn");
+const admDetMsg = document.getElementById("admDetMsg");
+const admResult = document.getElementById("admResult");
+
+admSearchBtn.addEventListener("click", async () => {
+  const id = document.getElementById("admSearchId").value.trim();
+
+  if (!id) {
+    admDetMsg.style.color = "red";
+    admDetMsg.innerText = "Please enter an Admission ID.";
+    return;
+  }
+
+  admDetMsg.style.color = "#444";
+  admDetMsg.innerText = "Fetching admission details...";
+
+  try {
+    const res = await fetch(`${baseUrl}/admissions/${id}`);
+
+    if (!res.ok) {
+      admDetMsg.style.color = "red";
+      admDetMsg.innerText = "Admission not found!";
+      admResult.style.display = "none";
+      return;
+    }
+
+    const a = await res.json();
+    admDetMsg.innerText = "";
+    admResult.style.display = "block";
+
+    admResult.innerHTML = `
+      <h3>Admission #${a.admissionID}</h3>
+      <p><strong>Admission Date:</strong> ${a.admissionDate}</p>
+      <p><strong>Discharge Date:</strong> ${a.dischargeDate || "Not discharged"}</p>
+
+      <hr>
+
+      <h4>Patient Details</h4>
+      <p>${a.patient.firstName} ${a.patient.lastName}</p>
+      <p>${a.patient.gender}, ${a.patient.contactNumber}</p>
+      <p>DOB: ${a.patient.dateOfBirth}, Blood Group: ${a.patient.bloodGroup}</p>
+
+      <hr>
+
+      <h4>Doctor Details</h4>
+      <p>Dr. ${a.doctor.firstName} ${a.doctor.lastName}</p>
+      <p>${a.doctor.specialization}</p>
+
+      <hr>
+
+      <h4>Department</h4>
+      <p>${a.department.departmentName}</p>
+
+      <hr>
+
+      <h4>Room</h4>
+      <p>Room ${a.room.roomID} (${a.room.roomType})</p>
+    `;
+
+  } catch (err) {
+    admDetMsg.style.color = "red";
+    admDetMsg.innerText = "Error connecting to server.";
+  }
+});
+
+// =============================
+// STAFF ASSIGNMENTS
+// =============================
+
+const loadAssignBtn = document.getElementById("loadAssignBtn");
+const assignMsg = document.getElementById("assignMsg");
+const assignTable = document.getElementById("assignTable");
+const assignBody = assignTable.querySelector("tbody");
+
+loadAssignBtn.addEventListener("click", async () => {
+  assignMsg.style.color = "#444";
+  assignMsg.innerText = "Loading assignments...";
+
+  try {
+    const res = await fetch(`${baseUrl}/assignments`);
+    if (!res.ok) {
+      assignMsg.style.color = "red";
+      assignMsg.innerText = "Failed to load assignments.";
+      assignTable.style.display = "none";
+      return;
+    }
+
+    const list = await res.json();
+    assignBody.innerHTML = "";
+    assignTable.style.display = "table";
+
+    list.forEach(a => {
+      const row = `
+        <tr>
+          <td>${a.assignmentID}</td>
+          <td>${a.staff.firstName} ${a.staff.lastName}</td>
+          <td>${a.staff.staffType}</td>
+          <td>${a.staff.contactNumber}</td>
+          <td>Room ${a.room.roomID} (${a.room.roomType})</td>
+        </tr>
+      `;
+      assignBody.innerHTML += row;
+    });
+
+    assignMsg.innerText = "";
+
+  } catch (err) {
+    assignMsg.style.color = "red";
+    assignMsg.innerText = "Error connecting to server.";
+  }
+});
+
+
+// =============================
+// ADMISSION HISTORY
+// =============================
+
+const loadHistoryBtn = document.getElementById("loadHistoryBtn");
+const histMsg = document.getElementById("histMsg");
+const historyResults = document.getElementById("historyResults");
+
+loadHistoryBtn.addEventListener("click", async () => {
+  const id = document.getElementById("histPatientId").value.trim();
+
+  if (!id) {
+    histMsg.style.color = "red";
+    histMsg.innerText = "Enter valid Patient ID.";
+    historyResults.innerHTML = "";
+    return;
+  }
+
+  histMsg.style.color = "#444";
+  histMsg.innerText = "Loading history...";
+
+  try {
+    const res = await fetch(`${baseUrl}/patients/${id}/admissions`);
+    if (!res.ok) {
+      histMsg.style.color = "red";
+      histMsg.innerText = "No history found.";
+      historyResults.innerHTML = "";
+      return;
+    }
+
+    const list = await res.json();
+    histMsg.innerText = "";
+    historyResults.innerHTML = "";
+
+    if (list.length === 0) {
+      historyResults.innerHTML = "<p>No admissions found.</p>";
+      return;
+    }
+
+    list.forEach(a => {
+      historyResults.innerHTML += `
+        <div style="
+          background:#eef6ff;
+          padding:16px;
+          border-radius:8px;
+          margin-bottom:14px;
+        ">
+          <h3>Admission #${a.admissionID}</h3>
+
+          <p><strong>Admission Date:</strong> ${a.admissionDate}</p>
+          <p><strong>Discharge Date:</strong> ${a.dischargeDate || "Not discharged"}</p>
+
+          <hr>
+
+          <h4>Doctor</h4>
+          <p>Dr. ${a.doctor.firstName} ${a.doctor.lastName} (${a.doctor.specialization})</p>
+
+          <hr>
+
+          <h4>Department</h4>
+          <p>${a.department.departmentName}</p>
+
+          <hr>
+
+          <h4>Room</h4>
+          <p>Room ${a.room.roomID} (${a.room.roomType})</p>
+        </div>
+      `;
+    });
+
+  } catch (err) {
+    histMsg.style.color = "red";
+    histMsg.innerText = "Error connecting to server.";
+  }
+});
+
+
+
+    const tabs = document.querySelectorAll(".tab");
+    const sections = document.querySelectorAll(".section");
+
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        tabs.forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+
+        const target = tab.getAttribute("data-target");
+        sections.forEach(sec =>
+          sec.classList.toggle("active", sec.id === target)
+        );
+      });
+    });
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Department Dashboard</title>
+  <style>
+    :root{
+      --bg:#f5f8ff; --card:#fff; --accent:#0b63d6; --muted:#6b7280;
+      --radius:10px; --shadow: 0 8px 24px rgba(2,6,23,0.06);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,Segoe UI,Roboto,Arial;background:var(--bg);color:#07122a}
+    /* Top nav */
+    .topnav{height:72px;background:#fff;border-bottom:1px solid rgba(0,0,0,0.05);display:flex;align-items:center;justify-content:space-between;padding:0 22px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .brand h1{margin:0;color:var(--accent);font-size:20px}
+    .top-right{ text-align:right }
+    .dept-card{background:transparent;padding:8px 12px;border-radius:8px}
+    .small{font-size:13px;color:var(--muted)}
+    /* tabs */
+    .tabs{display:flex;gap:12px;padding:12px 22px;background:#fff;border-bottom:1px solid rgba(0,0,0,0.05);flex-wrap:wrap}
+    .tab{padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:600;color:var(--muted);background:transparent}
+    .tab.active{background:var(--accent);color:#fff}
+    /* content */
+    .container{max-width:1100px;margin:22px auto;padding:16px}
+    .card{background:var(--card);padding:16px;border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:18px}
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+    .field{margin-bottom:10px;display:flex;flex-direction:column}
+    label{font-size:13px;color:var(--muted);margin-bottom:6px}
+    input[type="text"], input[type="number"], select, textarea{padding:10px;border-radius:8px;border:1px solid rgba(2,6,23,0.06);font-size:14px;background:transparent}
+    .btn{background:var(--accent);color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:700}
+    .btn-secondary{background:#eef6ff;color:var(--accent);border:none;padding:8px 12px;border-radius:8px;cursor:pointer}
+    table{width:100%;border-collapse:collapse;margin-top:8px}
+    thead th{text-align:left;padding:10px;background:#f3f6ff;color:var(--muted);font-weight:700;border-bottom:1px solid rgba(0,0,0,0.04)}
+    tbody td{padding:10px;border-bottom:1px solid rgba(0,0,0,0.04)}
+    .muted{color:var(--muted);font-size:13px}
+    .small-muted{font-size:12px;color:var(--muted)}
+    .modal-back{position:fixed;inset:0;background:rgba(2,6,23,0.45);display:none;align-items:center;justify-content:center;z-index:60}
+    .modal{width:760px;max-width:96%;background:var(--card);padding:16px;border-radius:10px;box-shadow:0 12px 40px rgba(2,6,23,0.2)}
+    .section{display:none} /* hidden by default */
+    .section#overview{display:block} /* default visible */
+    @media (max-width:980px){ .grid{grid-template-columns:1fr} .tabs{padding:10px} }
+  </style>
+</head>
+<body>
+
+  <div class="topnav">
+    <div class="brand">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="6" fill="#eef6ff"/><path d="M6 12h12M12 6v12" stroke="#0b63d6" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <div>
+        <h1>Department Panel</h1>
+        <div class="small muted">Hospital Management System</div>
+      </div>
+    </div>
+
+    <div class="top-right">
+      <div class="dept-card">
+        <div id="deptName" style="font-weight:700"></div>
+        <div id="deptId" class="small-muted"></div>
+        <div id="deptStats" class="small-muted"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-target="doctors">Doctors</div>
+    <div class="tab" data-target="admissions">Admissions</div>
+  </div>
+
+  <div class="container">
+    <!-- DOCTORS (section default shown via JS when clicked) -->
+    <div id="doctors" class="card section">
+      <h2>Doctors in Department</h2>
+      <div class="muted">List of doctors who belong to this department.</div>
+      <div style="margin-top:12px">
+        <table id="doctorsTable">
+          <thead><tr><th>Doctor</th><th>Doctor ID</th><th>Specialization</th><th>Contact</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ADMISSIONS -->
+    <div id="admissions" class="card section" style="display:none">
+      <h2>Admissions</h2>
+      <div class="muted">Admissions associated with this department.</div>
+      <div style="margin-top:12px">
+        <table id="deptAdmissionsTable">
+          <thead><tr><th>Admission ID</th><th>Patient</th><th>Doctor</th><th>Room</th><th>Admitted</th><th>Discharged</th><th>Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admission Details Modal -->
+  <div id="admissionModal" class="modal-back" role="dialog" aria-hidden="true">
+    <div class="modal" role="document" aria-modal="true">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3 id="adModalTitle">Admission Details</h3>
+        <div><button id="closeAdModal" class="btn-secondary">Close</button></div>
+      </div>
+      <div id="adModalBody" style="margin-top:12px">
+        <div class="muted">Loading...</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* Department Dashboard
+   - baseUrl: change to your backend address if needed
+   - departmentId: read from ?username=DEPT{id} or ?departmentId={id}
+   - Endpoints used:
+     GET /departments/{id}
+     GET /departments/{id}/doctors
+     GET /departments/{id}/admissions
+     GET /admissions/{admissionId}
+*/
+const baseUrl = "https://hospital-production-c4d9.up.railway.app"; // change if backend host/port differs
+// uploaded file path available (not used as per user's request)
+const uploadedImagePath = "/mnt/data/519a419c-e82e-4158-9120-8bc35ad103e3.png";
+
+// derive department id from query params
+const params = new URLSearchParams(window.location.search);
+const username = params.get("username") || "";
+let departmentId = null;
+if (username && username.toUpperCase().startsWith("DEPT")) {
+  const idStr = username.substring(4);
+  const idNum = parseInt(idStr, 10);
+  if (!isNaN(idNum)) departmentId = idNum;
+}
+if (!departmentId) {
+  const qId = parseInt(params.get("departmentId") || "", 10);
+  if (!isNaN(qId)) departmentId = qId;
+}
+if (!departmentId) {
+  alert("No department id found. Open this page with ?username=DEPT{ID} or ?departmentId={ID}");
+}
+
+// DOM refs
+const tabs = document.querySelectorAll(".tab");
+const sections = document.querySelectorAll(".section");
+const deptNameEl = document.getElementById("deptName");
+const deptIdEl = document.getElementById("deptId");
+const deptStatsEl = document.getElementById("deptStats");
+
+const doctorsTableBody = document.querySelector("#doctorsTable tbody");
+const admissionsTableBody = document.querySelector("#deptAdmissionsTable tbody");
+
+const admissionModal = document.getElementById("admissionModal");
+const closeAdModal = document.getElementById("closeAdModal");
+const adModalBody = document.getElementById("adModalBody");
+const adModalTitle = document.getElementById("adModalTitle");
+
+/* TAB SWITCHING */
+function showSection(target) {
+  tabs.forEach(t => {
+    if (t.getAttribute("data-target") === target) t.classList.add("active");
+    else t.classList.remove("active");
+  });
+  sections.forEach(sec => {
+    sec.style.display = (sec.id === target) ? "block" : "none";
+  });
+  // lazy load
+  if (target === "doctors") loadDoctors();
+  if (target === "admissions") loadAdmissions();
+}
+tabs.forEach(tab => {
+  tab.addEventListener("click", () => {
+    const tg = tab.getAttribute("data-target");
+    showSection(tg);
+  });
+});
+
+/* Load department info */
+async function loadDepartmentInfo(){
+  if (!departmentId) return;
+  try {
+    const res = await fetch(`${baseUrl}/departments/${departmentId}`);
+    if (!res.ok) {
+      deptNameEl.innerText = "Department";
+      deptIdEl.innerText = "";
+      deptStatsEl.innerText = "";
+      return;
+    }
+    const d = await res.json();
+    deptNameEl.innerText = d.departmentName || `Department ${departmentId}`;
+    deptIdEl.innerText = `ID: ${d.departmentID || departmentId}`;
+    // optional stats placeholder (we'll populate after loading admissions/doctors)
+    deptStatsEl.innerText = "";
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+/* Load doctors in department: GET /departments/{id}/doctors */
+async function loadDoctors(){
+  doctorsTableBody.innerHTML = `<tr><td colspan="4" class="muted">Loading doctors...</td></tr>`;
+  try {
+    const res = await fetch(`${baseUrl}/departments/${departmentId}/doctors`);
+    if (!res.ok) {
+      doctorsTableBody.innerHTML = `<tr><td colspan="4" class="muted">Failed to load doctors.</td></tr>`;
+      return;
+    }
+    const list = await res.json();
+    if (!Array.isArray(list) || list.length === 0) {
+      doctorsTableBody.innerHTML = `<tr><td colspan="4" class="muted">No doctors found.</td></tr>`;
+      return;
+    }
+    doctorsTableBody.innerHTML = "";
+    list.forEach(doc => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${escapeHtml(doc.firstName)} ${escapeHtml(doc.lastName)}</td>
+        <td>${doc.doctorID}</td>
+        <td>${doc.specialization || '—'}</td>
+        <td>${doc.contactNumber || '—'}</td>
+      `;
+      doctorsTableBody.appendChild(tr);
+    });
+    // update stats
+    deptStatsEl.innerText = `${list.length} doctor(s)`;
+  } catch (err) {
+    console.error(err);
+    doctorsTableBody.innerHTML = `<tr><td colspan="4" class="muted">Error connecting to server.</td></tr>`;
+  }
+}
+
+/* Load admissions in department: GET /departments/{id}/admissions */
+async function loadAdmissions(){
+  admissionsTableBody.innerHTML = `<tr><td colspan="7" class="muted">Loading admissions...</td></tr>`;
+  try {
+    const res = await fetch(`${baseUrl}/departments/${departmentId}/admissions`);
+    if (!res.ok) {
+      admissionsTableBody.innerHTML = `<tr><td colspan="7" class="muted">Failed to load admissions.</td></tr>`;
+      return;
+    }
+    const list = await res.json();
+    if (!Array.isArray(list) || list.length === 0) {
+      admissionsTableBody.innerHTML = `<tr><td colspan="7" class="muted">No admissions found.</td></tr>`;
+      deptStatsEl.innerText = (deptStatsEl.innerText ? deptStatsEl.innerText + ' • ' : '') + '0 admissions';
+      return;
+    }
+    admissionsTableBody.innerHTML = "";
+    list.forEach(a => {
+      const patientName = a.patient ? `${escapeHtml(a.patient.firstName)} ${escapeHtml(a.patient.lastName)}` : '—';
+      const doctorName = a.doctor ? `${escapeHtml(a.doctor.firstName)} ${escapeHtml(a.doctor.lastName)}` : '—';
+      const roomInfo = a.room ? `Room ${a.room.roomID} (${a.room.roomType || ''})` : '—';
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${a.admissionID}</td>
+        <td>${patientName}</td>
+        <td>${doctorName}</td>
+        <td>${roomInfo}</td>
+        <td>${formatDate(a.admissionDate)}</td>
+        <td>${a.dischargeDate ? formatDate(a.dischargeDate) : '—'}</td>
+        <td><button class="btn-secondary" onclick="openAdmissionModal(${a.admissionID})">View Details</button></td>
+      `;
+      admissionsTableBody.appendChild(tr);
+    });
+    // update stats
+    deptStatsEl.innerText = (deptStatsEl.innerText ? deptStatsEl.innerText + ' • ' : '') + `${list.length} admissions`;
+  } catch (err) {
+    console.error(err);
+    admissionsTableBody.innerHTML = `<tr><td colspan="7" class="muted">Error connecting to server.</td></tr>`;
+  }
+}
+
+/* Open admission modal: GET /admissions/{id} */
+window.openAdmissionModal = async function(admissionId){
+  adModalTitle.innerText = `Admission #${admissionId}`;
+  adModalBody.innerHTML = `<div class="muted">Loading admission details...</div>`;
+  admissionModal.style.display = 'flex';
+  admissionModal.setAttribute("aria-hidden","false");
+  try {
+    const res = await fetch(`${baseUrl}/admissions/${admissionId}`);
+    if (!res.ok) {
+      adModalBody.innerHTML = `<div class="muted">Admission not found.</div>`;
+      return;
+    }
+    const a = await res.json();
+    // Build display: patient, doctor, room, dates, treatments (read-only)
+    let html = `
+      <div style="margin-bottom:8px"><strong>Admission ID:</strong> ${a.admissionID}</div>
+      <div style="margin-bottom:8px"><strong>Admission Date:</strong> ${formatDate(a.admissionDate)}</div>
+      <div style="margin-bottom:8px"><strong>Discharge Date:</strong> ${a.dischargeDate ? formatDate(a.dischargeDate) : 'Not discharged'}</div>
+      <hr />
+      <h4>Patient</h4>
+      <div>${a.patient ? (escapeHtml(a.patient.firstName) + ' ' + escapeHtml(a.patient.lastName)) : '—'}</div>
+      <div class="small-muted">ID: ${a.patient ? a.patient.patientID : '—'}</div>
+      <div class="small-muted">Contact: ${a.patient ? a.patient.contactNumber || '—' : '—'}</div>
+      <hr />
+      <h4>Doctor</h4>
+      <div>${a.doctor ? ('Dr. ' + escapeHtml(a.doctor.firstName) + ' ' + escapeHtml(a.doctor.lastName)) : '—'}</div>
+      <div class="small-muted">${a.doctor ? a.doctor.specialization || '' : ''}</div>
+      <hr />
+      <h4>Room</h4>
+      <div>${a.room ? ('Room ' + a.room.roomID + (a.room.roomType ? ' ('+a.room.roomType+')' : '')) : '—'}</div>
+      <hr />
+      <h4>Treatment History</h4>
+      <div id="modalTreatments" class="muted">Loading treatments...</div>
+    `;
+    adModalBody.innerHTML = html;
+
+    // load treatments for this admission
+    try {
+      const tretRes = await fetch(`${baseUrl}/admissions/${admissionId}/treatments`);
+      if (!tretRes.ok) {
+        document.getElementById('modalTreatments').innerHTML = 'Could not load treatments.';
+      } else {
+        const tlist = await tretRes.json();
+        if (!Array.isArray(tlist) || tlist.length === 0) {
+          document.getElementById('modalTreatments').innerHTML = 'No treatments recorded.';
+        } else {
+          let thtml = '<ul style="margin-top:8px">';
+          tlist.forEach(r => {
+            thtml += `<li style="margin-bottom:8px"><strong>${formatDate(r.date)}</strong> — <em>${escapeHtml(r.disease)}</em> — ${escapeHtml(r.treatment)}</li>`;
+          });
+          thtml += '</ul>';
+          document.getElementById('modalTreatments').innerHTML = thtml;
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      document.getElementById('modalTreatments').innerHTML = 'Error loading treatments.';
+    }
+
+  } catch (err) {
+    console.error(err);
+    adModalBody.innerHTML = `<div class="muted">Error connecting to server.</div>`;
+  }
+};
+
+closeAdModal.addEventListener("click", () => {
+  admissionModal.style.display = 'none';
+  admissionModal.setAttribute("aria-hidden","true");
+});
+
+/* Helpers */
+function formatDate(iso) {
+  if (!iso) return '—';
+  try {
+    const d = new Date(iso);
+    return d.toLocaleString();
+  } catch {
+    return iso;
+  }
+}
+function escapeHtml(s) {
+  if (s == null) return '';
+  return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+}
+
+/* Initial load */
+(function init(){
+  loadDepartmentInfo();
+  showSection('doctors'); // open Doctors tab by default
+})();
+</script>
+</body>
+</html>

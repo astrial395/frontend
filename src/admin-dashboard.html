@@ -1,0 +1,561 @@
+<!-- Save as admin-dashboard.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin Dashboard</title>
+
+  <style>
+    :root{
+      --bg:#f4f7fb; --card:#ffffff; --accent:#0f5bd8; --muted:#6b7280;
+      --success:#059669; --danger:#ef4444; --glass: rgba(15,23,42,0.03);
+      --radius:10px; --pad:14px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,Segoe UI,Roboto,Arial;background:var(--bg);color:#0f172a}
+    /* Top nav */
+    .topnav{height:72px;background:linear-gradient(90deg,#ffffff, #f7fbff);display:flex;align-items:center;justify-content:space-between;padding:10px 26px;border-bottom:1px solid rgba(15,23,42,0.04)}
+    .brand{display:flex;gap:12px;align-items:center}
+    .brand h1{font-size:18px;margin:0;color:var(--accent)}
+    .nav-actions{display:flex;align-items:center;gap:12px}
+    .avatar{display:flex;align-items:center;gap:10px}
+    .avatar img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid rgba(15,23,42,0.06)}
+    .welcome{font-weight:600;color:#0b1220}
+    .small-muted{font-size:12px;color:var(--muted)}
+
+    /* Layout */
+    .container{max-width:1100px;margin:22px auto;padding:12px}
+    .grid{display:grid;grid-template-columns:1fr 420px;gap:18px}
+    .left-column{display:flex;flex-direction:column;gap:16px}
+    .card{background:var(--card);border-radius:var(--radius);box-shadow:0 6px 20px rgba(15,23,42,0.06);padding:16px}
+    .card h2{margin:0 0 8px;font-size:16px;color:#0b1220}
+    .row{display:flex;gap:12px;align-items:center}
+    .btn{background:var(--accent);color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:600}
+    .btn-secondary{background:#eef3ff;color:var(--accent);border:none;padding:8px 12px;border-radius:8px;cursor:pointer}
+    .btn-danger{background:var(--danger);color:#fff}
+    .muted{color:var(--muted);font-size:13px}
+
+    /* forms */
+    form .field{display:flex;flex-direction:column;margin-bottom:10px}
+    label{font-size:13px;color:var(--muted);margin-bottom:6px}
+    input[type="text"], select, input[type="tel"]{
+      padding:10px;border-radius:8px;border:1px solid rgba(15,23,42,0.08);font-size:14px;background:transparent
+    }
+
+    /* departments table */
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    thead th{text-align:left;padding:10px 8px;color:var(--muted);font-weight:600;border-bottom:1px solid rgba(15,23,42,0.06)}
+    tbody td{padding:10px 8px;border-bottom:1px solid rgba(15,23,42,0.04)}
+    .actions a{margin-right:8px;color:var(--accent);cursor:pointer;text-decoration:none;font-weight:600}
+
+    /* modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.45);display:none;align-items:center;justify-content:center;z-index:40}
+    .modal{width:820px;max-width:95%;background:var(--card);border-radius:10px;padding:16px;box-shadow:0 12px 40px rgba(2,6,23,0.2)}
+    .modal h3{margin:0 0 8px}
+    .table-scroll{max-height:360px;overflow:auto;margin-top:10px;border-radius:8px}
+
+    /* responsive */
+    @media (max-width:1000px){
+      .grid{grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Navigation (Option B) -->
+  <div class="topnav">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="24" height="24" rx="6" fill="#eef6ff"/><path d="M6 12h12M12 6v12" stroke="#0f5bd8" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <div>
+        <h1>Hospital Admin</h1>
+        <div class="small-muted">Control panel</div>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <div style="text-align:right" class="avatar">
+        <div>
+          <div id="welcomeText" class="welcome">Welcome, admin</div>
+          <div id="usernameSmall" class="small-muted"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div>
+        <h2 style="margin:0">Admin Dashboard</h2>
+        <div class="muted">Manage doctors, staff, departments & admissions</div>
+      </div>
+      <div class="row">
+        <button id="refreshAll" class="btn-secondary">Refresh</button>
+        <button id="logoutBtn" class="btn" style="margin-left:10px;background:#ef4444">Logout</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- LEFT: Departments + Admissions list + Register Doctor -->
+      <div class="left-column">
+        <!-- Departments Card -->
+        <div class="card" id="departmentsCard">
+          <h2>All Departments</h2>
+          <div class="muted" style="margin-bottom:10px">Click actions for each department</div>
+
+          <div id="departmentsWrap">
+            <div class="muted">Loading departments…</div>
+          </div>
+        </div>
+
+        <!-- Register Doctor -->
+        <div class="card">
+          <h2>Register Doctor</h2>
+          <form id="doctorForm">
+            <div class="field">
+              <label for="docFirst">First name</label>
+              <input id="docFirst" type="text" required placeholder="First name"/>
+            </div>
+            <div class="field">
+              <label for="docLast">Last name</label>
+              <input id="docLast" type="text" required placeholder="Last name"/>
+            </div>
+            <div class="field">
+              <label for="docSpecial">Specialization</label>
+              <input id="docSpecial" type="text" required placeholder="Cardiology"/>
+            </div>
+            <div class="field">
+              <label for="docContact">Contact Number</label>
+              <input id="docContact" type="tel" required placeholder="9876543211"/>
+            </div>
+            <div class="field">
+              <label for="docDept">Department</label>
+              <select id="docDept" required><option value="">Loading departments...</option></select>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-top:10px">
+              <button type="submit" class="btn">Register Doctor</button>
+              <button type="button" id="clearDoctor" class="btn-secondary">Clear</button>
+            </div>
+            <div id="doctorMsg" class="muted" style="margin-top:8px"></div>
+          </form>
+        </div>
+      </div>
+
+      <!-- RIGHT: Register Staff + Assign Staff -->
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card">
+          <h2>Add Staff</h2>
+          <form id="staffForm">
+            <div class="field">
+              <label for="staffFirst">First name</label>
+              <input id="staffFirst" type="text" required placeholder="Anita"/>
+            </div>
+            <div class="field">
+              <label for="staffLast">Last name</label>
+              <input id="staffLast" type="text" required placeholder="Sharma"/>
+            </div>
+            <div class="field">
+              <label for="staffType">Staff Type</label>
+              <input id="staffType" type="text" required placeholder="Nurse"/>
+            </div>
+            <div class="field">
+              <label for="staffContact">Contact Number</label>
+              <input id="staffContact" type="tel" required placeholder="9876543210"/>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-top:10px">
+              <button type="submit" class="btn">Add Staff</button>
+              <button type="button" id="clearStaff" class="btn-secondary">Clear</button>
+            </div>
+            <div id="staffMsg" class="muted" style="margin-top:8px"></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Assign Staff to Room</h2>
+          <div class="muted" style="margin-bottom:8px">Select staff and room, then create assignment</div>
+          <div class="field">
+            <label for="assignStaff">Staff</label>
+            <select id="assignStaff"><option>Loading staff...</option></select>
+          </div>
+          <div class="field">
+            <label for="assignRoom">Room</label>
+            <select id="assignRoom"><option>Loading rooms...</option></select>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button id="createAssignmentBtn" class="btn">Assign</button>
+            <button id="refreshLists" class="btn-secondary">Refresh lists</button>
+          </div>
+
+          <div id="assignMsg" class="muted" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for Doctors / Admissions -->
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-hidden="true">
+    <div class="modal" role="document">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3 id="modalTitle">Modal</h3>
+        <div><button id="closeModal" class="btn-secondary">Close</button></div>
+      </div>
+      <div id="modalBody" style="margin-top:8px">
+        <div class="muted">Loading…</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const baseUrl = "https://hospital-production-c4d9.up.railway.app"; // change if your backend is at different host/port
+
+    // read username from querystring and show top-right
+    const params = new URLSearchParams(window.location.search);
+    const username = params.get("username") || "admin";
+    document.getElementById("welcomeText").innerText = `Welcome, ${username === 'admin' ? 'admin' : username}`;
+    document.getElementById("usernameSmall").innerText = username !== 'admin' ? username : '';
+
+    // elements
+    const departmentsWrap = document.getElementById("departmentsWrap");
+    const docDeptSelect = document.getElementById("docDept");
+    const doctorForm = document.getElementById("doctorForm");
+    const doctorMsg = document.getElementById("doctorMsg");
+    const staffForm = document.getElementById("staffForm");
+    const staffMsg = document.getElementById("staffMsg");
+    const assignStaffSelect = document.getElementById("assignStaff");
+    const assignRoomSelect = document.getElementById("assignRoom");
+    const assignMsg = document.getElementById("assignMsg");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalBody = document.getElementById("modalBody");
+
+    // utility: show modal
+    function showModal(title, html){
+      modalTitle.innerText = title;
+      modalBody.innerHTML = html;
+      modalBackdrop.style.display = "flex";
+      modalBackdrop.setAttribute("aria-hidden", "false");
+    }
+    document.getElementById("closeModal").addEventListener("click", ()=> {
+      modalBackdrop.style.display = "none";
+      modalBackdrop.setAttribute("aria-hidden", "true");
+    });
+
+    // logout
+    document.getElementById("logoutBtn").addEventListener("click", ()=> {
+      sessionStorage.removeItem("username");
+      window.location.href = "login.html";
+    });
+
+    document.getElementById("refreshAll").addEventListener("click", ()=> loadAll());
+    document.getElementById("refreshLists").addEventListener("click", ()=> loadStaffAndRooms());
+
+    // load initial data
+    loadAll();
+    loadStaffAndRooms();
+
+    /* -------------------------
+       Load All Departments
+       GET /departments
+    ------------------------- */
+    async function loadAll(){
+      departmentsWrap.innerHTML = '<div class="muted">Loading departments…</div>';
+      docDeptSelect.innerHTML = '<option>Loading departments...</option>';
+      try {
+        const res = await fetch(`${baseUrl}/departments`);
+        if (!res.ok) throw new Error('Failed to load departments');
+        const depts = await res.json();
+
+        // populate departments table markup
+        if (!Array.isArray(depts) || depts.length === 0) {
+          departmentsWrap.innerHTML = '<div class="muted">No departments found.</div>';
+          docDeptSelect.innerHTML = '<option value="">No departments</option>';
+          return;
+        }
+
+        // fill department selector for doctor form
+        docDeptSelect.innerHTML = '<option value="">Select department</option>';
+        depts.forEach(d => {
+          const opt = document.createElement('option');
+          opt.value = d.departmentID;
+          opt.textContent = d.departmentName;
+          docDeptSelect.appendChild(opt);
+        });
+
+        // table of departments
+        let html = '<table><thead><tr><th>Department</th><th>Actions</th></tr></thead><tbody>';
+        depts.forEach(d => {
+          html += `<tr>
+            <td>${escapeHtml(d.departmentName)} (<span class="muted">ID: ${d.departmentID}</span>)</td>
+            <td class="actions">
+              <a onclick="viewDoctors(${d.departmentID}, '${escapeQuotes(d.departmentName)}')">View Doctors</a>
+              <a onclick="viewAdmissions(${d.departmentID}, '${escapeQuotes(d.departmentName)}')">View Admissions</a>
+            </td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        departmentsWrap.innerHTML = html;
+
+      } catch (err) {
+        console.error(err);
+        departmentsWrap.innerHTML = '<div class="muted">Failed to load departments. Check backend.</div>';
+        docDeptSelect.innerHTML = '<option value="">Error loading</option>';
+      }
+    }
+
+    /* -------------------------
+       View Doctors of Department
+       GET /departments/{id}/doctors
+    ------------------------- */
+    async function viewDoctors(deptId, deptName){
+      showModal(`Doctors — ${deptName}`, '<div class="muted">Loading doctors…</div>');
+      try {
+        const res = await fetch(`${baseUrl}/departments/${deptId}/doctors`);
+        if (!res.ok) throw new Error('Failed to load doctors');
+        const docs = await res.json();
+        if (!Array.isArray(docs) || docs.length === 0) {
+          modalBody.innerHTML = '<div class="muted">No doctors in this department.</div>';
+          return;
+        }
+
+        let html = `<div class="table-scroll"><table><thead><tr><th>Name</th><th>Specialization</th><th>Contact</th></tr></thead><tbody>`;
+        docs.forEach(d => {
+          html += `<tr>
+            <td>Dr. ${escapeHtml(d.firstName || '')} ${escapeHtml(d.lastName || '')}</td>
+            <td>${escapeHtml(d.specialization || '')}</td>
+            <td>${escapeHtml(d.contactNumber || '')}</td>
+          </tr>`;
+        });
+        html += `</tbody></table></div>`;
+        modalBody.innerHTML = html;
+      } catch (e) {
+        console.error(e);
+        modalBody.innerHTML = '<div class="muted">Error loading doctors.</div>';
+      }
+    }
+
+    /* -------------------------
+       View Admissions of Department
+       GET /departments/{id}/admissions
+    ------------------------- */
+    async function viewAdmissions(deptId, deptName){
+      showModal(`Admissions — ${deptName}`, '<div class="muted">Loading admissions…</div>');
+      try {
+        const res = await fetch(`${baseUrl}/departments/${deptId}/admissions`);
+        if (!res.ok) throw new Error('Failed to load admissions');
+        const admissions = await res.json();
+        if (!Array.isArray(admissions) || admissions.length === 0) {
+          modalBody.innerHTML = '<div class="muted">No admissions for this department.</div>';
+          return;
+        }
+
+        let html = `<div class="table-scroll"><table><thead><tr>
+          <th>Admission ID</th><th>Patient</th><th>Doctor</th><th>Room</th><th>Admitted</th><th>Discharged</th>
+        </tr></thead><tbody>`;
+
+        admissions.forEach(a => {
+          const patientName = (a.patient ? `${a.patient.firstName || ''} ${a.patient.lastName || ''}` : '—');
+          const doctorName = (a.doctor ? `Dr. ${a.doctor.firstName || ''} ${a.doctor.lastName || ''}` : '—');
+          const roomNo = a.room ? (a.room.roomID || '') : '';
+          const roomType = a.room ? (a.room.roomType || '') : '';
+          html += `<tr>
+            <td>${a.admissionID}</td>
+            <td>${escapeHtml(patientName)}</td>
+            <td>${escapeHtml(doctorName)}</td>
+            <td>${escapeHtml(roomNo)} ${roomType ? '(' + escapeHtml(roomType) + ')' : ''}</td>
+            <td>${formatDate(a.admissionDate)}</td>
+            <td>${formatDate(a.dischargeDate)}</td>
+          </tr>`;
+        });
+
+        html += `</tbody></table></div>`;
+        modalBody.innerHTML = html;
+      } catch (e) {
+        console.error(e);
+        modalBody.innerHTML = '<div class="muted">Error loading admissions.</div>';
+      }
+    }
+
+    /* -------------------------
+       Register Doctor: POST /doctors/register
+       body: nested department { departmentID }
+    ------------------------- */
+    doctorForm.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      doctorMsg.innerText = 'Registering...';
+      const payload = {
+        firstName: document.getElementById('docFirst').value.trim(),
+        lastName: document.getElementById('docLast').value.trim(),
+        specialization: document.getElementById('docSpecial').value.trim(),
+        contactNumber: document.getElementById('docContact').value.trim(),
+        department: { departmentID: parseInt(document.getElementById('docDept').value, 10) }
+      };
+      try {
+        const res = await fetch(`${baseUrl}/doctors/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.status === 201 || res.ok) {
+          doctorMsg.style.color = 'green';
+          doctorMsg.innerText = 'Doctor registered successfully.';
+          doctorForm.reset();
+          await loadAll(); // refresh department/doctor counts if necessary
+        } else {
+          const text = await res.text();
+          doctorMsg.style.color = 'red';
+          doctorMsg.innerText = `Error: ${text || res.statusText}`;
+        }
+      } catch (err) {
+        console.error(err);
+        doctorMsg.style.color = 'red';
+        doctorMsg.innerText = 'Network error while registering doctor.';
+      }
+    });
+
+    document.getElementById('clearDoctor').addEventListener('click', ()=> { doctorForm.reset(); doctorMsg.innerText=''; });
+
+    /* -------------------------
+       Register Staff: POST /staff/register
+       expected JSON: {firstName,lastName,staffType,contactNumber}
+    ------------------------- */
+    staffForm.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      staffMsg.innerText = 'Adding staff...';
+      const payload = {
+        firstName: document.getElementById('staffFirst').value.trim(),
+        lastName: document.getElementById('staffLast').value.trim(),
+        staffType: document.getElementById('staffType').value.trim(),
+        contactNumber: document.getElementById('staffContact').value.trim()
+      };
+      try {
+        const res = await fetch(`${baseUrl}/staff/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.status === 201 || res.ok) {
+          staffMsg.style.color = 'green';
+          staffMsg.innerText = 'Staff added successfully.';
+          staffForm.reset();
+          await loadStaffAndRooms();
+        } else {
+          const text = await res.text();
+          staffMsg.style.color = 'red';
+          staffMsg.innerText = `Error: ${text || res.statusText}`;
+        }
+      } catch (err) {
+        console.error(err);
+        staffMsg.style.color = 'red';
+        staffMsg.innerText = 'Network error while adding staff.';
+      }
+    });
+
+    document.getElementById('clearStaff').addEventListener('click', ()=> { staffForm.reset(); staffMsg.innerText=''; });
+
+    /* -------------------------
+       Load staff and rooms (for assignment dropdowns)
+       GET /staff
+       GET /rooms
+    ------------------------- */
+    async function loadStaffAndRooms(){
+      assignMsg.innerText = '';
+      assignStaffSelect.innerHTML = '<option>Loading staff...</option>';
+      assignRoomSelect.innerHTML = '<option>Loading rooms...</option>';
+      try {
+        const [staffRes, roomsRes] = await Promise.all([
+          fetch(`${baseUrl}/staff`),
+          fetch(`${baseUrl}/rooms`)
+        ]);
+        const staff = staffRes.ok ? await staffRes.json() : [];
+        const rooms = roomsRes.ok ? await roomsRes.json() : [];
+
+        if (!Array.isArray(staff) || staff.length === 0) {
+          assignStaffSelect.innerHTML = '<option value="">No staff</option>';
+        } else {
+          assignStaffSelect.innerHTML = '<option value="">Select staff</option>';
+          staff.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s.staffID;
+            opt.textContent = `${s.firstName} ${s.lastName} (${s.staffType || ''})`;
+            assignStaffSelect.appendChild(opt);
+          });
+        }
+
+        if (!Array.isArray(rooms) || rooms.length === 0) {
+          assignRoomSelect.innerHTML = '<option value="">No rooms</option>';
+        } else {
+          assignRoomSelect.innerHTML = '<option value="">Select room</option>';
+          rooms.forEach(r => {
+            const opt = document.createElement('option');
+            opt.value = r.roomID;
+            opt.textContent = `Room ${r.roomID} ${r.roomType ? '('+r.roomType+')' : ''}`;
+            assignRoomSelect.appendChild(opt);
+          });
+        }
+
+      } catch (err) {
+        console.error(err);
+        assignStaffSelect.innerHTML = '<option value="">Error</option>';
+        assignRoomSelect.innerHTML = '<option value="">Error</option>';
+      }
+    }
+
+    /* -------------------------
+       Create Assignment (POST /assignments/create)
+       body: { staffId, roomId }
+    ------------------------- */
+    document.getElementById('createAssignmentBtn').addEventListener('click', async () => {
+      assignMsg.style.color = 'black';
+      assignMsg.innerText = 'Creating assignment...';
+      const staffId = parseInt(assignStaffSelect.value, 10);
+      const roomId = parseInt(assignRoomSelect.value, 10);
+      if (!staffId || !roomId) {
+        assignMsg.style.color = 'red';
+        assignMsg.innerText = 'Please select both staff and room.';
+        return;
+      }
+      const payload = { staffId, roomId };
+      try {
+        const res = await fetch(`${baseUrl}/assignments/create`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.status === 201 || res.ok) {
+          assignMsg.style.color = 'green';
+          assignMsg.innerText = 'Assignment created successfully.';
+          await loadStaffAndRooms();
+        } else {
+          const text = await res.text();
+          assignMsg.style.color = 'red';
+          assignMsg.innerText = `Error: ${text || res.statusText}`;
+        }
+      } catch (err) {
+        console.error(err);
+        assignMsg.style.color = 'red';
+        assignMsg.innerText = 'Network error while creating assignment.';
+      }
+    });
+
+    /* -------------------------
+       Helpers
+    ------------------------- */
+    function formatDate(iso) {
+      if (!iso) return '—';
+      try {
+        const d = new Date(iso);
+        return d.toLocaleString();
+      } catch { return iso; }
+    }
+    function escapeHtml(s) {
+      if (!s && s !== 0) return '';
+      return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+    }
+    function escapeQuotes(s){ return (s||'').replaceAll("'", "\\'").replaceAll('"','\\"'); }
+
+  </script>
+</body>
+</html>
